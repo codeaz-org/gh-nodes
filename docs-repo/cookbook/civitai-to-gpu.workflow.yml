@@ -1,0 +1,25 @@
+# Example: provision a Civitai model, render on free GPU. Swap kaggle<->modal freely.
+name: civitai-render
+on: [workflow_dispatch]
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # for ./jobs/sd_render.py
+      - id: model
+        uses: YOUR_ORG/node-civitai@v1
+        with:
+          version_ids: "128713"
+          token: ${{ secrets.CIVITAI_TOKEN }}
+      - id: render
+        uses: YOUR_ORG/node-modal@v1       # or YOUR_ORG/node-kaggle@v1 — same contract
+        with:
+          script: ./jobs/sd_render.py
+          gpu: A10G
+          pip: "torch,diffusers,transformers,accelerate,safetensors"
+          input_dir: ${{ steps.model.outputs.models_dir }}
+        env:
+          MODAL_TOKEN_ID:     ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      - uses: actions/upload-artifact@v4
+        with: { name: renders, path: "${{ steps.render.outputs.output_dir }}" }

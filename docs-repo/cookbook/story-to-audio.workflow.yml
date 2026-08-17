@@ -1,0 +1,32 @@
+# Example pipeline (GitHub version): ollama writes a story -> piper narrates it.
+# Drop into any repo as .github/workflows/story-to-audio.yml after publishing the nodes.
+name: story-to-audio
+on: [workflow_dispatch]
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - id: story
+        uses: YOUR_ORG/node-ollama@v1
+        with:
+          model: llama3.2:3b
+          prompt: "Write a 150-word bedtime story about a lighthouse keeper and a whale."
+      - id: voice
+        uses: YOUR_ORG/node-tts@v1
+        with:
+          text_file: ${{ steps.story.outputs.text_file }}
+          voice: en_US-amy-medium
+          mp3: "true"
+      - id: cover
+        uses: YOUR_ORG/node-pollinations@v1
+        with:
+          prompt: "storybook illustration, lighthouse keeper and a whale, warm night"
+          width: "768"
+          height: "768"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: story
+          path: |
+            ${{ steps.story.outputs.text_file }}
+            ${{ steps.voice.outputs.audio_file }}
+            ${{ steps.cover.outputs.image_file }}

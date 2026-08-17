@@ -1,0 +1,58 @@
+{
+  "name": "node-pollinations",
+  "kind": "api",
+  "version": "1.0.0",
+  "description": "Image and text generation via pollinations.ai. Flux image generation is free and unlimited; anonymous tier is rate-limited (~1 req/15s), a free registered token lifts it to ~1 req/5s. Heavier models are metered in Pollen credits.",
+  "inputs": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "image",
+        "text"
+      ],
+      "default": "image"
+    },
+    "prompt": {
+      "type": "string",
+      "required": false,
+      "default": "a tiny robot watering a bonsai tree, studio light"
+    },
+    "model": {
+      "type": "string",
+      "default": "flux"
+    },
+    "width": {
+      "type": "integer",
+      "default": 1024
+    },
+    "height": {
+      "type": "integer",
+      "default": 1024
+    },
+    "seed": {
+      "type": "integer",
+      "description": "Reproducibility; repeated prompt+seed may be served from cache"
+    }
+  },
+  "outputs": {
+    "image_file": {
+      "type": "file",
+      "when": "type=image"
+    },
+    "text_file": {
+      "type": "file",
+      "when": "type=text"
+    }
+  },
+  "secrets": [
+    "POLLINATIONS_TOKEN (optional)"
+  ],
+  "limits": {
+    "anonymous": "~1 request / 15s, basic models, images may carry a watermark",
+    "registered_free": "seed tier, ~1 request / 5s \u2014 register at auth.pollinations.ai",
+    "paid": "Pollen credits at gen.pollinations.ai for turbo/kontext/gpt-image/video models"
+  },
+  "conventions": {
+    "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+  }
+}

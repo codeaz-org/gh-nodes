@@ -1,0 +1,23 @@
+name: node-hf-space
+description: Call any public HuggingFace Gradio Space as a free API (gradio_client). Thousands of ready GPU endpoints.
+inputs:
+  space:    { description: "Space id (defaults to hf-audio/whisper-large-v3)", required: false, default: "" }
+  api_name: { description: "Gradio endpoint name", required: false, default: "/predict" }
+  args:      { description: "JSON array of positional args (default transcribes a public sample clip)", required: false, default: "" }
+  file_args: { description: "Comma-separated indices of args to force-wrap as files", required: false, default: "" }
+  hf_token: { description: "Optional HF token for better ZeroGPU quota / private Spaces", required: false, default: "" }
+outputs:
+  result_file: { description: "result.json with the raw result + collected file paths", value: "${{ steps.run.outputs.result_file }}" }
+  first_file:  { description: "First returned file (convenience for chaining)",        value: "${{ steps.run.outputs.first_file }}" }
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        NODE_SPACE:    ${{ inputs.space }}
+        NODE_API_NAME: ${{ inputs.api_name }}
+        NODE_ARGS:      ${{ inputs.args }}
+        NODE_FILE_ARGS: ${{ inputs.file_args }}
+        HF_TOKEN:      ${{ inputs.hf_token }}
+      run: bash "$GITHUB_ACTION_PATH/entrypoint.sh"

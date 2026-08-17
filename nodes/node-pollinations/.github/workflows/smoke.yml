@@ -1,0 +1,14 @@
+name: smoke
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Real run (free flux, small image)
+        env:
+          NODE_PROMPT: "smoke test, a red cube"
+          NODE_WIDTH: "512"
+          NODE_HEIGHT: "512"
+          POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
+        run: bash entrypoint.sh && file node-out/image.jpg

@@ -1,0 +1,53 @@
+{
+  "name": "node-modal",
+  "kind": "compute",
+  "version": "1.0.0",
+  "description": "Runs a Python job on Modal serverless GPU. Ships input files up, runs main(input_dir, output_dir) remotely, brings output files back. Same job contract as node-kaggle \u2014 swap backends by changing one `uses:` line.",
+  "inputs": {
+    "script": {
+      "type": "file",
+      "required": false,
+      "description": "Must define main(input_dir: str, output_dir: str). Defaults to the bundled hello-gpu job",
+      "default": "examples/hello_gpu.py (bundled)"
+    },
+    "gpu": {
+      "type": "string",
+      "default": "T4",
+      "enum": [
+        "T4",
+        "L4",
+        "A10G",
+        "A100",
+        "H100"
+      ]
+    },
+    "pip": {
+      "type": "string",
+      "description": "Comma-separated remote pip deps"
+    },
+    "input_dir": {
+      "type": "dir",
+      "description": "Shipped to the job (fits in-memory transfer; use Modal Volumes for multi-GB inputs)"
+    },
+    "timeout_s": {
+      "type": "integer",
+      "default": 3600
+    }
+  },
+  "outputs": {
+    "output_dir": {
+      "type": "dir"
+    }
+  },
+  "secrets": [
+    "MODAL_TOKEN_ID",
+    "MODAL_TOKEN_SECRET"
+  ],
+  "limits": {
+    "free_tier": "Monthly free compute credits on the starter plan cover many short GPU jobs \u2014 check current amount at modal.com/pricing",
+    "notes": "Inputs/outputs travel in-memory through the function call; for multi-GB model files switch to modal.Volume (documented in README)."
+  },
+  "conventions": {
+    "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output (secrets still required)"
+  }
+}

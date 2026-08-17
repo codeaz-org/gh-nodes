@@ -1,0 +1,20 @@
+# Same pipeline, local:  python tools/noderun.py cookbook/story-to-audio.local.yml
+# Add --dry to validate wiring with zero network calls.
+steps:
+  - id: story
+    node: ../../nodes/node-ollama
+    with:
+      model: llama3.2:3b
+      prompt: "Write a 150-word bedtime story about a lighthouse keeper and a whale."
+  - id: voice
+    node: ../../nodes/node-tts
+    with:
+      text_file: ${steps.story.outputs.text_file}
+      voice: en_US-amy-medium
+      mp3: "true"
+  - id: cover
+    node: ../../nodes/node-pollinations
+    with:
+      prompt: "storybook illustration, lighthouse keeper and a whale, warm night"
+      width: "768"
+      height: "768"

@@ -1,0 +1,24 @@
+name: node-modal
+description: Run a Python job on Modal serverless GPU. Compute-node contract (same as node-kaggle).
+inputs:
+  script:    { description: "Python script defining main(input_dir, output_dir) (defaults to the bundled hello-gpu example)", required: false, default: "" }
+  gpu:       { description: "Modal GPU type: T4, L4, A10G, A100, H100", required: false, default: "T4" }
+  pip:       { description: "Comma-separated pip deps for the remote image", required: false, default: "" }
+  input_dir: { description: "Local directory shipped to the job as input_dir", required: false, default: "" }
+  timeout_s: { description: "Remote job timeout in seconds", required: false, default: "3600" }
+outputs:
+  output_dir:
+    description: Directory with everything the job wrote to output_dir
+    value: ${{ steps.run.outputs.output_dir }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        NODE_SCRIPT:    ${{ inputs.script }}
+        NODE_GPU:       ${{ inputs.gpu }}
+        NODE_PIP:       ${{ inputs.pip }}
+        NODE_INPUT_DIR: ${{ inputs.input_dir }}
+        NODE_TIMEOUT_S: ${{ inputs.timeout_s }}
+      run: bash "$GITHUB_ACTION_PATH/entrypoint.sh"

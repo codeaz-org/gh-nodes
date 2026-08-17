@@ -1,0 +1,27 @@
+name: node-pollinations
+description: Generate images (Flux free/unlimited) or text via the Pollinations API. No infra, optional token.
+inputs:
+  type:   { description: "image | text", required: false, default: "image" }
+  prompt: { description: "Prompt (has a working default)", required: false, default: "a tiny robot watering a bonsai tree, studio light" }
+  model:  { description: "flux (free) / turbo / kontext ... or a text model", required: false, default: "flux" }
+  width:  { description: "Image width", required: false, default: "1024" }
+  height: { description: "Image height", required: false, default: "1024" }
+  seed:   { description: "Seed for reproducibility", required: false, default: "" }
+  token:  { description: "Optional Pollinations token (seed tier: 1 req/5s vs anonymous 1 req/15s)", required: false, default: "" }
+outputs:
+  image_file: { description: "Path to image (type=image)", value: "${{ steps.run.outputs.image_file }}" }
+  text_file:  { description: "Path to text (type=text)",  value: "${{ steps.run.outputs.text_file }}" }
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        NODE_TYPE:          ${{ inputs.type }}
+        NODE_PROMPT:        ${{ inputs.prompt }}
+        NODE_MODEL:         ${{ inputs.model }}
+        NODE_WIDTH:         ${{ inputs.width }}
+        NODE_HEIGHT:        ${{ inputs.height }}
+        NODE_SEED:          ${{ inputs.seed }}
+        POLLINATIONS_TOKEN: ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/entrypoint.sh"

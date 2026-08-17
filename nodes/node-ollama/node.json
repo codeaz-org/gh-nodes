@@ -1,0 +1,61 @@
+{
+  "name": "node-ollama",
+  "kind": "local-runtime",
+  "version": "1.0.0",
+  "description": "Runs a prompt against an Ollama model directly on the runner (CPU-only). Good for scripting, summarising, structuring text between other nodes.",
+  "inputs": {
+    "model": {
+      "type": "string",
+      "default": "llama3.2:3b",
+      "description": "Ollama model tag"
+    },
+    "prompt": {
+      "type": "string",
+      "description": "Prompt text (or use prompt_file)",
+      "default": "Write a haiku about a library of connected machines."
+    },
+    "prompt_file": {
+      "type": "string",
+      "description": "Path to prompt file"
+    },
+    "system": {
+      "type": "string",
+      "description": "System prompt"
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "",
+        "json"
+      ],
+      "description": "Force JSON output"
+    },
+    "ollama_url": {
+      "type": "string",
+      "default": "http://localhost:11434"
+    }
+  },
+  "outputs": {
+    "text_file": {
+      "type": "file",
+      "description": "Generated text"
+    }
+  },
+  "secrets": [],
+  "limits": {
+    "runner": "ubuntu-latest: 4 vCPU / 16 GB RAM, no GPU",
+    "cpu_viable_models": [
+      "llama3.2:1b",
+      "llama3.2:3b",
+      "qwen2.5:3b",
+      "qwen2.5:7b-instruct-q4_K_M",
+      "phi4-mini",
+      "gemma2:2b",
+      "mistral:7b-instruct-q4_K_M"
+    ],
+    "notes": "Expect a few tokens/sec on 7B q4. Cache ~/.ollama/models or model pulls dominate the run time."
+  },
+  "conventions": {
+    "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+  }
+}

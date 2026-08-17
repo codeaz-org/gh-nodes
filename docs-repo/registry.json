@@ -1,0 +1,364 @@
+{
+  "generated_at": "2026-08-16T11:30:24.777223+00:00",
+  "nodes": [
+    {
+      "name": "node-civitai",
+      "kind": "provisioning",
+      "version": "1.0.0",
+      "description": "Downloads checkpoints/LoRAs/embeddings from Civitai by model VERSION id and emits a normalized bundle.json + models dir. Designed so its outputs plug directly into node-kaggle / node-modal for GPU inference. Does not generate images itself (SDXL on a CPU runner is 10+ min/image).",
+      "inputs": {
+        "version_ids": {
+          "type": "string",
+          "required": false,
+          "description": "Comma-separated Civitai model VERSION ids (not model ids \u2014 the number in the version's download URL). Default 9208 = EasyNegative embedding (~25 KB, public, tokenless)",
+          "default": "9208"
+        }
+      },
+      "outputs": {
+        "bundle_file": {
+          "type": "file",
+          "schema": "bundle.json: {source, models:[{version_id, model_name, type, base_model, trained_words, file, sha256}]}"
+        },
+        "models_dir": {
+          "type": "dir"
+        }
+      },
+      "secrets": [
+        "CIVITAI_TOKEN (optional; required for gated / early-access downloads)"
+      ],
+      "limits": {
+        "notes": "Runner disk is ~14 GB \u2014 one SDXL checkpoint (~6.5 GB) plus LoRAs fits, two checkpoints usually don't."
+      },
+      "conventions": {
+        "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+      },
+      "repo": "https://github.com/YOUR_ORG/node-civitai",
+      "uses": "YOUR_ORG/node-civitai@v1"
+    },
+    {
+      "name": "node-hf-space",
+      "kind": "api",
+      "version": "1.0.0",
+      "description": "Calls any public Gradio Space on HuggingFace as an API via gradio_client \u2014 not model downloads, actual remote execution on the Space's hardware (incl. ZeroGPU Spaces). Thousands of ready-made free endpoints: TTS, whisper, upscalers, background removal, image gen.",
+      "inputs": {
+        "space": {
+          "type": "string",
+          "required": false,
+          "description": "e.g. hf-audio/whisper-large-v3",
+          "default": "hf-audio/whisper-large-v3"
+        },
+        "api_name": {
+          "type": "string",
+          "default": "/predict",
+          "description": "Discover with Client(space).view_api()"
+        },
+        "args": {
+          "type": "string",
+          "default": "[\"<sample clip url>\", \"transcribe\"]",
+          "description": "JSON array of positional args. For file inputs pass a URL or use gradio_client handle_file conventions"
+        },
+        "file_args": {
+          "type": "string",
+          "description": "Comma-separated arg indices to force-wrap with gradio handle_file (URL media args are auto-wrapped)"
+        }
+      },
+      "outputs": {
+        "result_file": {
+          "type": "file",
+          "description": "result.json: raw result repr + collected files"
+        },
+        "first_file": {
+          "type": "file",
+          "description": "First file the Space returned (chaining convenience)"
+        }
+      },
+      "secrets": [
+        "HF_TOKEN (optional; better ZeroGPU quota, private Spaces)"
+      ],
+      "limits": {
+        "notes": "Public Spaces queue under load; ZeroGPU has per-user quotas (higher with HF_TOKEN). Spaces can change their API without notice \u2014 pin known-good Spaces in your pipeline docs."
+      },
+      "conventions": {
+        "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+      },
+      "repo": "https://github.com/YOUR_ORG/node-hf-space",
+      "uses": "YOUR_ORG/node-hf-space@v1"
+    },
+    {
+      "name": "node-kaggle",
+      "kind": "compute",
+      "version": "1.0.0",
+      "description": "Executes a Python script as a Kaggle kernel with free GPU, polls until completion, pulls /kaggle/working back to the runner. Same job contract as node-modal: script + inputs -> output_dir.",
+      "inputs": {
+        "script": {
+          "type": "file",
+          "required": false,
+          "description": "Python script; write results to /kaggle/working. Defaults to the bundled hello-gpu job",
+          "default": "examples/hello_gpu.py (bundled)"
+        },
+        "kernel_slug": {
+          "type": "string",
+          "description": "lowercase-hyphen slug; reuse to version the same kernel"
+        },
+        "gpu": {
+          "type": "boolean",
+          "default": true
+        },
+        "internet": {
+          "type": "boolean",
+          "default": true
+        },
+        "datasets": {
+          "type": "string",
+          "description": "Comma-separated dataset refs to mount under /kaggle/input"
+        },
+        "timeout_min": {
+          "type": "integer",
+          "default": 120
+        }
+      },
+      "outputs": {
+        "output_dir": {
+          "type": "dir",
+          "description": "Contents of /kaggle/working"
+        }
+      },
+      "secrets": [
+        "KAGGLE_USERNAME",
+        "KAGGLE_KEY"
+      ],
+      "limits": {
+        "gpu_quota": "~30 GPU-hours/week",
+        "session": "12h max (9h for GPU sessions in practice)",
+        "hardware": "T4 x2 or P100, chosen by Kaggle",
+        "account": "GPU requires a phone-verified Kaggle account",
+        "notes": "Input files travel via attached Kaggle datasets (the `datasets` input), not via upload from the runner. Publish inputs as a private dataset first."
+      },
+      "conventions": {
+        "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output (secrets still required)"
+      },
+      "repo": "https://github.com/YOUR_ORG/node-kaggle",
+      "uses": "YOUR_ORG/node-kaggle@v1"
+    },
+    {
+      "name": "node-modal",
+      "kind": "compute",
+      "version": "1.0.0",
+      "description": "Runs a Python job on Modal serverless GPU. Ships input files up, runs main(input_dir, output_dir) remotely, brings output files back. Same job contract as node-kaggle \u2014 swap backends by changing one `uses:` line.",
+      "inputs": {
+        "script": {
+          "type": "file",
+          "required": false,
+          "description": "Must define main(input_dir: str, output_dir: str). Defaults to the bundled hello-gpu job",
+          "default": "examples/hello_gpu.py (bundled)"
+        },
+        "gpu": {
+          "type": "string",
+          "default": "T4",
+          "enum": [
+            "T4",
+            "L4",
+            "A10G",
+            "A100",
+            "H100"
+          ]
+        },
+        "pip": {
+          "type": "string",
+          "description": "Comma-separated remote pip deps"
+        },
+        "input_dir": {
+          "type": "dir",
+          "description": "Shipped to the job (fits in-memory transfer; use Modal Volumes for multi-GB inputs)"
+        },
+        "timeout_s": {
+          "type": "integer",
+          "default": 3600
+        }
+      },
+      "outputs": {
+        "output_dir": {
+          "type": "dir"
+        }
+      },
+      "secrets": [
+        "MODAL_TOKEN_ID",
+        "MODAL_TOKEN_SECRET"
+      ],
+      "limits": {
+        "free_tier": "Monthly free compute credits on the starter plan cover many short GPU jobs \u2014 check current amount at modal.com/pricing",
+        "notes": "Inputs/outputs travel in-memory through the function call; for multi-GB model files switch to modal.Volume (documented in README)."
+      },
+      "conventions": {
+        "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output (secrets still required)"
+      },
+      "repo": "https://github.com/YOUR_ORG/node-modal",
+      "uses": "YOUR_ORG/node-modal@v1"
+    },
+    {
+      "name": "node-ollama",
+      "kind": "local-runtime",
+      "version": "1.0.0",
+      "description": "Runs a prompt against an Ollama model directly on the runner (CPU-only). Good for scripting, summarising, structuring text between other nodes.",
+      "inputs": {
+        "model": {
+          "type": "string",
+          "default": "llama3.2:3b",
+          "description": "Ollama model tag"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Prompt text (or use prompt_file)",
+          "default": "Write a haiku about a library of connected machines."
+        },
+        "prompt_file": {
+          "type": "string",
+          "description": "Path to prompt file"
+        },
+        "system": {
+          "type": "string",
+          "description": "System prompt"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "",
+            "json"
+          ],
+          "description": "Force JSON output"
+        },
+        "ollama_url": {
+          "type": "string",
+          "default": "http://localhost:11434"
+        }
+      },
+      "outputs": {
+        "text_file": {
+          "type": "file",
+          "description": "Generated text"
+        }
+      },
+      "secrets": [],
+      "limits": {
+        "runner": "ubuntu-latest: 4 vCPU / 16 GB RAM, no GPU",
+        "cpu_viable_models": [
+          "llama3.2:1b",
+          "llama3.2:3b",
+          "qwen2.5:3b",
+          "qwen2.5:7b-instruct-q4_K_M",
+          "phi4-mini",
+          "gemma2:2b",
+          "mistral:7b-instruct-q4_K_M"
+        ],
+        "notes": "Expect a few tokens/sec on 7B q4. Cache ~/.ollama/models or model pulls dominate the run time."
+      },
+      "conventions": {
+        "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+      },
+      "repo": "https://github.com/YOUR_ORG/node-ollama",
+      "uses": "YOUR_ORG/node-ollama@v1"
+    },
+    {
+      "name": "node-pollinations",
+      "kind": "api",
+      "version": "1.0.0",
+      "description": "Image and text generation via pollinations.ai. Flux image generation is free and unlimited; anonymous tier is rate-limited (~1 req/15s), a free registered token lifts it to ~1 req/5s. Heavier models are metered in Pollen credits.",
+      "inputs": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "image",
+            "text"
+          ],
+          "default": "image"
+        },
+        "prompt": {
+          "type": "string",
+          "required": false,
+          "default": "a tiny robot watering a bonsai tree, studio light"
+        },
+        "model": {
+          "type": "string",
+          "default": "flux"
+        },
+        "width": {
+          "type": "integer",
+          "default": 1024
+        },
+        "height": {
+          "type": "integer",
+          "default": 1024
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Reproducibility; repeated prompt+seed may be served from cache"
+        }
+      },
+      "outputs": {
+        "image_file": {
+          "type": "file",
+          "when": "type=image"
+        },
+        "text_file": {
+          "type": "file",
+          "when": "type=text"
+        }
+      },
+      "secrets": [
+        "POLLINATIONS_TOKEN (optional)"
+      ],
+      "limits": {
+        "anonymous": "~1 request / 15s, basic models, images may carry a watermark",
+        "registered_free": "seed tier, ~1 request / 5s \u2014 register at auth.pollinations.ai",
+        "paid": "Pollen credits at gen.pollinations.ai for turbo/kontext/gpt-image/video models"
+      },
+      "conventions": {
+        "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+      },
+      "repo": "https://github.com/YOUR_ORG/node-pollinations",
+      "uses": "YOUR_ORG/node-pollinations@v1"
+    },
+    {
+      "name": "node-tts",
+      "kind": "local-runtime",
+      "version": "1.0.0",
+      "description": "Text-to-speech on the runner using Piper. Fast on CPU, ~100 voices auto-downloaded from HuggingFace (rhasspy/piper-voices).",
+      "inputs": {
+        "text": {
+          "type": "string",
+          "description": "Text to speak (or use text_file)",
+          "default": "Hello. This is the default voice of the node library, speaking so you know everything works."
+        },
+        "text_file": {
+          "type": "string",
+          "description": "Path to text file"
+        },
+        "voice": {
+          "type": "string",
+          "default": "en_US-amy-medium",
+          "description": "Piper voice, e.g. en_GB-alan-medium, ro_RO-mihai-medium"
+        },
+        "mp3": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also transcode to mp3 (needs ffmpeg, preinstalled on runners)"
+        }
+      },
+      "outputs": {
+        "audio_file": {
+          "type": "file",
+          "description": "wav (or mp3 when mp3=true)"
+        }
+      },
+      "secrets": [],
+      "limits": {
+        "notes": "Piper is realtime++ on CPU. Voice models are ~60MB; cached under ~/.cache/piper."
+      },
+      "conventions": {
+        "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+      },
+      "repo": "https://github.com/YOUR_ORG/node-tts",
+      "uses": "YOUR_ORG/node-tts@v1"
+    }
+  ]
+}

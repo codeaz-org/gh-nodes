@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "node.json manifest",
+  "type": "object",
+  "required": ["name", "kind", "version", "description", "inputs", "outputs", "secrets", "limits"],
+  "properties": {
+    "name":        { "type": "string", "pattern": "^node-[a-z0-9-]+$" },
+    "kind":        { "type": "string", "enum": ["local-runtime", "api", "provisioning", "compute"] },
+    "version":     { "type": "string" },
+    "description": { "type": "string", "minLength": 20 },
+    "inputs":      { "type": "object" },
+    "outputs":     { "type": "object", "description": "Always file or dir paths, never inline content" },
+    "secrets":     { "type": "array", "items": { "type": "string" } },
+    "limits":      { "type": "object", "description": "Quotas, rate limits, hardware constraints — mandatory honesty" }
+  }
+}

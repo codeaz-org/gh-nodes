@@ -1,0 +1,40 @@
+{
+  "name": "node-tts",
+  "kind": "local-runtime",
+  "version": "1.0.0",
+  "description": "Text-to-speech on the runner using Piper. Fast on CPU, ~100 voices auto-downloaded from HuggingFace (rhasspy/piper-voices).",
+  "inputs": {
+    "text": {
+      "type": "string",
+      "description": "Text to speak (or use text_file)",
+      "default": "Hello. This is the default voice of the node library, speaking so you know everything works."
+    },
+    "text_file": {
+      "type": "string",
+      "description": "Path to text file"
+    },
+    "voice": {
+      "type": "string",
+      "default": "en_US-amy-medium",
+      "description": "Piper voice, e.g. en_GB-alan-medium, ro_RO-mihai-medium"
+    },
+    "mp3": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also transcode to mp3 (needs ffmpeg, preinstalled on runners)"
+    }
+  },
+  "outputs": {
+    "audio_file": {
+      "type": "file",
+      "description": "wav (or mp3 when mp3=true)"
+    }
+  },
+  "secrets": [],
+  "limits": {
+    "notes": "Piper is realtime++ on CPU. Voice models are ~60MB; cached under ~/.cache/piper."
+  },
+  "conventions": {
+    "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+  }
+}

@@ -1,0 +1,26 @@
+name: node-kaggle
+description: Run a Python script as a Kaggle kernel (free GPU) and pull its outputs back. Compute-node contract.
+inputs:
+  script:      { description: "Path to the python script to run remotely (defaults to the bundled hello-gpu example)", required: false, default: "" }
+  kernel_slug: { description: "Kernel slug (lowercase, hyphens). Reused slugs create new versions.", required: false, default: "" }
+  gpu:         { description: "Enable GPU (T4 x2 / P100)", required: false, default: "true" }
+  internet:    { description: "Enable internet in the kernel", required: false, default: "true" }
+  datasets:    { description: "Comma-separated kaggle dataset refs to attach (user/dataset)", required: false, default: "" }
+  timeout_min: { description: "Max minutes to wait", required: false, default: "120" }
+outputs:
+  output_dir:
+    description: Directory with everything the kernel wrote to /kaggle/working
+    value: ${{ steps.run.outputs.output_dir }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        NODE_SCRIPT:      ${{ inputs.script }}
+        NODE_KERNEL_SLUG: ${{ inputs.kernel_slug }}
+        NODE_GPU:         ${{ inputs.gpu }}
+        NODE_INTERNET:    ${{ inputs.internet }}
+        NODE_DATASETS:    ${{ inputs.datasets }}
+        NODE_TIMEOUT_MIN: ${{ inputs.timeout_min }}
+      run: bash "$GITHUB_ACTION_PATH/entrypoint.sh"

@@ -1,0 +1,30 @@
+name: node-civitai
+description: Generate images locally with Stable Diffusion; optionally use Civitai checkpoints/LoRAs.
+inputs:
+  prompt:          { description: "Text prompt",                                    required: false, default: "" }
+  negative_prompt: { description: "Negative prompt",                                required: false, default: "" }
+  version_ids:     { description: "Comma-separated Civitai VERSION ids (Checkpoint = base, LORA = layered)", required: false, default: "" }
+  base_model:      { description: "HF repo used when no Civitai checkpoint given",  required: false, default: "stable-diffusion-v1-5/stable-diffusion-v1-5" }
+  steps:           { description: "Sampler steps",                                  required: false, default: "20" }
+  width:           { description: "Image width",                                    required: false, default: "512" }
+  height:          { description: "Image height",                                   required: false, default: "512" }
+  seed:            { description: "Deterministic seed (blank = random)",            required: false, default: "" }
+  token:           { description: "Civitai API token (for gated models)",           required: false, default: "" }
+outputs:
+  image_file: { description: "Path to the generated PNG", value: "${{ steps.run.outputs.image_file }}" }
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        NODE_PROMPT:          ${{ inputs.prompt }}
+        NODE_NEGATIVE_PROMPT: ${{ inputs.negative_prompt }}
+        NODE_VERSION_IDS:     ${{ inputs.version_ids }}
+        NODE_BASE_MODEL:      ${{ inputs.base_model }}
+        NODE_STEPS:           ${{ inputs.steps }}
+        NODE_WIDTH:           ${{ inputs.width }}
+        NODE_HEIGHT:          ${{ inputs.height }}
+        NODE_SEED:            ${{ inputs.seed }}
+        CIVITAI_TOKEN:        ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/entrypoint.sh"

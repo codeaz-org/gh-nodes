@@ -1,0 +1,32 @@
+{
+  "name": "node-civitai",
+  "kind": "provisioning",
+  "version": "1.0.0",
+  "description": "Downloads checkpoints/LoRAs/embeddings from Civitai by model VERSION id and emits a normalized bundle.json + models dir. Designed so its outputs plug directly into node-kaggle / node-modal for GPU inference. Does not generate images itself (SDXL on a CPU runner is 10+ min/image).",
+  "inputs": {
+    "version_ids": {
+      "type": "string",
+      "required": false,
+      "description": "Comma-separated Civitai model VERSION ids (not model ids \u2014 the number in the version's download URL). Default 9208 = EasyNegative embedding (~25 KB, public, tokenless)",
+      "default": "9208"
+    }
+  },
+  "outputs": {
+    "bundle_file": {
+      "type": "file",
+      "schema": "bundle.json: {source, models:[{version_id, model_name, type, base_model, trained_words, file, sha256}]}"
+    },
+    "models_dir": {
+      "type": "dir"
+    }
+  },
+  "secrets": [
+    "CIVITAI_TOKEN (optional; required for gated / early-access downloads)"
+  ],
+  "limits": {
+    "notes": "Runner disk is ~14 GB \u2014 one SDXL checkpoint (~6.5 GB) plus LoRAs fits, two checkpoints usually don't."
+  },
+  "conventions": {
+    "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+  }
+}

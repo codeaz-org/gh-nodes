@@ -1,0 +1,27 @@
+name: node-tts
+description: Text-to-speech on the runner using Piper (CPU, fast). Outputs wav or mp3.
+inputs:
+  text:      { description: "Text to speak (has a working default)", required: false, default: "Hello. This is the default voice of the node library, speaking so you know everything works." }
+  text_file: { description: "Path to a text file to speak", required: false, default: "" }
+  voice:     { description: "Piper voice name (auto-downloaded)", required: false, default: "en_US-amy-medium" }
+  mp3:       { description: "Also convert to mp3 via ffmpeg", required: false, default: "false" }
+outputs:
+  audio_file:
+    description: Path to the generated audio
+    value: ${{ steps.run.outputs.audio_file }}
+runs:
+  using: composite
+  steps:
+    - name: Cache piper voices
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/piper
+        key: piper-${{ inputs.voice }}
+    - id: run
+      shell: bash
+      env:
+        NODE_TEXT:      ${{ inputs.text }}
+        NODE_TEXT_FILE: ${{ inputs.text_file }}
+        NODE_VOICE:     ${{ inputs.voice }}
+        NODE_MP3:       ${{ inputs.mp3 }}
+      run: bash "$GITHUB_ACTION_PATH/entrypoint.sh"

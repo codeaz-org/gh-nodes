@@ -1,0 +1,54 @@
+{
+  "name": "node-kaggle",
+  "kind": "compute",
+  "version": "1.0.0",
+  "description": "Executes a Python script as a Kaggle kernel with free GPU, polls until completion, pulls /kaggle/working back to the runner. Same job contract as node-modal: script + inputs -> output_dir.",
+  "inputs": {
+    "script": {
+      "type": "file",
+      "required": false,
+      "description": "Python script; write results to /kaggle/working. Defaults to the bundled hello-gpu job",
+      "default": "examples/hello_gpu.py (bundled)"
+    },
+    "kernel_slug": {
+      "type": "string",
+      "description": "lowercase-hyphen slug; reuse to version the same kernel"
+    },
+    "gpu": {
+      "type": "boolean",
+      "default": true
+    },
+    "internet": {
+      "type": "boolean",
+      "default": true
+    },
+    "datasets": {
+      "type": "string",
+      "description": "Comma-separated dataset refs to mount under /kaggle/input"
+    },
+    "timeout_min": {
+      "type": "integer",
+      "default": 120
+    }
+  },
+  "outputs": {
+    "output_dir": {
+      "type": "dir",
+      "description": "Contents of /kaggle/working"
+    }
+  },
+  "secrets": [
+    "KAGGLE_USERNAME",
+    "KAGGLE_KEY"
+  ],
+  "limits": {
+    "gpu_quota": "~30 GPU-hours/week",
+    "session": "12h max (9h for GPU sessions in practice)",
+    "hardware": "T4 x2 or P100, chosen by Kaggle",
+    "account": "GPU requires a phone-verified Kaggle account",
+    "notes": "Input files travel via attached Kaggle datasets (the `datasets` input), not via upload from the runner. Publish inputs as a private dataset first."
+  },
+  "conventions": {
+    "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output (secrets still required)"
+  }
+}

@@ -1,0 +1,10 @@
+name: smoke
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dry run (no download)
+        env: { NODE_DRY_RUN: "1" }
+        run: bash entrypoint.sh && cat node-out/bundle.json

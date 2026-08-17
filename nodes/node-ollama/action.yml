@@ -1,0 +1,31 @@
+name: node-ollama
+description: Run a prompt against an Ollama model on the runner (CPU). Outputs a text file.
+inputs:
+  model:       { description: "Ollama model tag (CPU-viable list in README)", required: false, default: "llama3.2:3b" }
+  prompt:      { description: "Prompt text (has a working default)", required: false, default: "Write a haiku about a library of connected machines." }
+  prompt_file: { description: "Path to a file containing the prompt", required: false, default: "" }
+  system:      { description: "System prompt", required: false, default: "" }
+  format:      { description: "Set to 'json' to force JSON output", required: false, default: "" }
+  ollama_url:  { description: "Ollama server URL", required: false, default: "http://localhost:11434" }
+outputs:
+  text_file:
+    description: Path to the generated text
+    value: ${{ steps.run.outputs.text_file }}
+runs:
+  using: composite
+  steps:
+    - name: Cache ollama models
+      uses: actions/cache@v4
+      with:
+        path: ~/.ollama/models
+        key: ollama-${{ runner.os }}-${{ inputs.model }}
+    - id: run
+      shell: bash
+      env:
+        NODE_MODEL:       ${{ inputs.model }}
+        NODE_PROMPT:      ${{ inputs.prompt }}
+        NODE_PROMPT_FILE: ${{ inputs.prompt_file }}
+        NODE_SYSTEM:      ${{ inputs.system }}
+        NODE_FORMAT:      ${{ inputs.format }}
+        NODE_OLLAMA_URL:  ${{ inputs.ollama_url }}
+      run: bash "$GITHUB_ACTION_PATH/entrypoint.sh"

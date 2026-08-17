@@ -1,0 +1,20 @@
+name: smoke
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dry run
+        env:
+          NODE_DRY_RUN: "1"
+          NODE_SCRIPT: examples/hello_gpu.py
+        run: bash entrypoint.sh
+      # Real run requires KAGGLE_USERNAME / KAGGLE_KEY repo secrets:
+      # - name: Real run
+      #   env:
+      #     KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      #     KAGGLE_KEY:      ${{ secrets.KAGGLE_KEY }}
+      #     NODE_SCRIPT: examples/hello_gpu.py
+      #     NODE_KERNEL_SLUG: node-smoke
+      #   run: bash entrypoint.sh && cat node-out/kaggle/result.txt

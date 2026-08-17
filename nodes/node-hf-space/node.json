@@ -1,0 +1,47 @@
+{
+  "name": "node-hf-space",
+  "kind": "api",
+  "version": "1.0.0",
+  "description": "Calls any public Gradio Space on HuggingFace as an API via gradio_client \u2014 not model downloads, actual remote execution on the Space's hardware (incl. ZeroGPU Spaces). Thousands of ready-made free endpoints: TTS, whisper, upscalers, background removal, image gen.",
+  "inputs": {
+    "space": {
+      "type": "string",
+      "required": false,
+      "description": "e.g. hf-audio/whisper-large-v3",
+      "default": "hf-audio/whisper-large-v3"
+    },
+    "api_name": {
+      "type": "string",
+      "default": "/predict",
+      "description": "Discover with Client(space).view_api()"
+    },
+    "args": {
+      "type": "string",
+      "default": "[\"<sample clip url>\", \"transcribe\"]",
+      "description": "JSON array of positional args. For file inputs pass a URL or use gradio_client handle_file conventions"
+    },
+    "file_args": {
+      "type": "string",
+      "description": "Comma-separated arg indices to force-wrap with gradio handle_file (URL media args are auto-wrapped)"
+    }
+  },
+  "outputs": {
+    "result_file": {
+      "type": "file",
+      "description": "result.json: raw result repr + collected files"
+    },
+    "first_file": {
+      "type": "file",
+      "description": "First file the Space returned (chaining convenience)"
+    }
+  },
+  "secrets": [
+    "HF_TOKEN (optional; better ZeroGPU quota, private Spaces)"
+  ],
+  "limits": {
+    "notes": "Public Spaces queue under load; ZeroGPU has per-user quotas (higher with HF_TOKEN). Spaces can change their API without notice \u2014 pin known-good Spaces in your pipeline docs."
+  },
+  "conventions": {
+    "zero_config": "Every inference input has a working default \u2014 `make run` with no .env produces real output"
+  }
+}
